@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mana Tracker</title>
+    <meta name="description" content="A tiny mana tracker for tabletop games: set your max, cast spells, watch the gauge drain.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://mana-tracker.vercel.app/">
+    <meta property="og:title" content="Mana Tracker">
+    <meta property="og:description" content="A tiny mana tracker for tabletop games: set your max, cast spells, watch the gauge drain.">
+    <meta property="og:image" content="https://mana-tracker.vercel.app/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #1e3c72;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .thermometer-container {
+            position: relative;
+            width: 80px;
+            height: 300px;
+            margin: 0 auto 30px;
+        }
+
+        .thermometer-bg {
+            position: absolute;
+            width: 60px;
+            height: 280px;
+            left: 10px;
+            top: 0;
+            background: #e0e0e0;
+            border-radius: 30px 30px 50px 50px;
+            border: 3px solid #999;
+        }
+
+        .thermometer-bulb {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            left: 0;
+            bottom: 0;
+            background: #e0e0e0;
+            border-radius: 50%;
+            border: 3px solid #999;
+            z-index: 1;
+        }
+
+        .thermometer-fill-container {
+            position: absolute;
+            width: 54px;
+            height: 274px;
+            left: 13px;
+            top: 3px;
+            overflow: hidden;
+            border-radius: 27px 27px 50px 50px;
+            z-index: 2;
+        }
+
+        .thermometer-fill {
+            position: absolute;
+            width: 100%;
+            bottom: 0;
+            background: linear-gradient(to top, #1e90ff, #4169e1, #6495ed);
+            border-radius: 27px 27px 50px 50px;
+            transition: height 0.5s ease;
+        }
+
+        .thermometer-bulb-fill {
+            position: absolute;
+            width: 74px;
+            height: 74px;
+            left: 3px;
+            bottom: 3px;
+            background: linear-gradient(135deg, #1e90ff, #4169e1);
+            border-radius: 50%;
+            z-index: 3;
+            transition: opacity 0.5s ease;
+        }
+
+        .mana-display {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 30px;
+        }
+
+        .mana-number {
+            color: #1e90ff;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="number"] {
+            flex: 1;
+            padding: 12px;
+            font-size: 1.1em;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #1e90ff;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .cast-btn {
+            background: linear-gradient(135deg, #1e90ff, #4169e1);
+            color: white;
+            flex: 0 0 auto;
+        }
+
+        .cast-btn:hover {
+            background: linear-gradient(135deg, #4169e1, #1e90ff);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 144, 255, 0.4);
+        }
+
+        .cast-btn:active {
+            transform: translateY(0);
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background: linear-gradient(135deg, #20c997, #28a745);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+
+        .reset-btn:active {
+            transform: translateY(0);
+        }
+
+        .error {
+            color: #dc3545;
+            font-size: 0.9em;
+            margin-top: 10px;
+            min-height: 20px;
+        }
+
+        .max-mana-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .max-mana-group label {
+            display: block;
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .max-mana-group input {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔮 Mana Tracker</h1>
+        
+        <div class="max-mana-group">
+            <label for="maxManaInput">Max Mana</label>
+            <input 
+                type="number" 
+                id="maxManaInput" 
+                value="10"
+                min="1"
+                step="1"
+                onchange="updateMaxMana()"
+            >
+        </div>
+        
+        <div class="thermometer-container">
+            <div class="thermometer-bg"></div>
+            <div class="thermometer-bulb"></div>
+            <div class="thermometer-fill-container">
+                <div class="thermometer-fill" id="thermometerFill"></div>
+            </div>
+            <div class="thermometer-bulb-fill" id="bulbFill"></div>
+        </div>
+
+        <div class="mana-display">
+            <span class="mana-number" id="manaDisplay">10</span> / <span id="maxManaDisplay">10</span>
+        </div>
+
+        <div class="controls">
+            <div class="input-group">
+                <input 
+                    type="number" 
+                    id="manaInput" 
+                    placeholder="Mana cost"
+                    min="0"
+                    step="1"
+                >
+                <button class="cast-btn" onclick="castSpell()">Cast</button>
+            </div>
+            <button class="reset-btn" onclick="resetMana()">Reset</button>
+        </div>
+
+        <div class="error" id="errorMsg"></div>
+    </div>
+
+    <script>
+        let maxMana = 10;
+        let currentMana = maxMana;
+
+        function updateDisplay() {
+            const manaDisplay = document.getElementById('manaDisplay');
+            const maxManaDisplay = document.getElementById('maxManaDisplay');
+            const thermometerFill = document.getElementById('thermometerFill');
+            const bulbFill = document.getElementById('bulbFill');
+            
+            manaDisplay.textContent = currentMana;
+            maxManaDisplay.textContent = maxMana;
+            
+            // Calculate percentage for thermometer
+            const percentage = (currentMana / maxMana) * 100;
+            thermometerFill.style.height = `${percentage}%`;
+            
+            // Fade out bulb if mana is depleted
+            if (currentMana === 0) {
+                bulbFill.style.opacity = '0.3';
+            } else {
+                bulbFill.style.opacity = '1';
+            }
+        }
+
+        function updateMaxMana() {
+            const maxManaInput = document.getElementById('maxManaInput');
+            const errorMsg = document.getElementById('errorMsg');
+            const newMaxMana = parseInt(maxManaInput.value);
+
+            errorMsg.textContent = '';
+
+            if (!maxManaInput.value || isNaN(newMaxMana) || newMaxMana < 1) {
+                errorMsg.textContent = 'Max mana must be at least 1';
+                maxManaInput.value = maxMana;
+                return;
+            }
+
+            maxMana = newMaxMana;
+            
+            // If current mana exceeds new max, set it to the new max
+            if (currentMana > maxMana) {
+                currentMana = maxMana;
+            }
+            
+            updateDisplay();
+        }
+
+        function castSpell() {
+            const input = document.getElementById('manaInput');
+            const errorMsg = document.getElementById('errorMsg');
+            const manaCost = parseInt(input.value);
+
+            errorMsg.textContent = '';
+
+            if (!input.value || isNaN(manaCost)) {
+                errorMsg.textContent = 'Please enter a valid number';
+                return;
+            }
+
+            if (manaCost < 0) {
+                errorMsg.textContent = 'Mana cost cannot be negative';
+                return;
+            }
+
+            if (manaCost > currentMana) {
+                errorMsg.textContent = 'Not enough mana!';
+                return;
+            }
+
+            currentMana -= manaCost;
+            updateDisplay();
+            input.value = '';
+        }
+
+        function resetMana() {
+            currentMana = maxMana;
+            updateDisplay();
+            document.getElementById('manaInput').value = '';
+            document.getElementById('errorMsg').textContent = '';
+        }
+
+        // Allow Enter key to cast
+        document.getElementById('manaInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                castSpell();
+            }
+        });
+
+        // Initialize display
+        updateDisplay();
+    </script>
+</body>
+</html>
+

@@ -248,6 +248,7 @@
                     type="number" 
                     id="manaInput" 
                     placeholder="Mana cost"
+                    aria-label="Mana cost"
                     min="0"
                     step="1"
                 >
@@ -256,7 +257,7 @@
             <button class="reset-btn" onclick="resetMana()">Reset</button>
         </div>
 
-        <div class="error" id="errorMsg"></div>
+        <div class="error" id="errorMsg" role="alert" aria-live="assertive"></div>
     </div>
 
     <script>
@@ -287,12 +288,12 @@
         function updateMaxMana() {
             const maxManaInput = document.getElementById('maxManaInput');
             const errorMsg = document.getElementById('errorMsg');
-            const newMaxMana = parseInt(maxManaInput.value);
+            const newMaxMana = Number(maxManaInput.value);
 
             errorMsg.textContent = '';
 
-            if (!maxManaInput.value || isNaN(newMaxMana) || newMaxMana < 1) {
-                errorMsg.textContent = 'Max mana must be at least 1';
+            if (!maxManaInput.value || !Number.isInteger(newMaxMana) || newMaxMana < 1) {
+                errorMsg.textContent = 'Max mana must be a whole number of at least 1';
                 maxManaInput.value = maxMana;
                 return;
             }
@@ -310,12 +311,12 @@
         function castSpell() {
             const input = document.getElementById('manaInput');
             const errorMsg = document.getElementById('errorMsg');
-            const manaCost = parseInt(input.value);
+            const manaCost = Number(input.value);
 
             errorMsg.textContent = '';
 
-            if (!input.value || isNaN(manaCost)) {
-                errorMsg.textContent = 'Please enter a valid number';
+            if (!input.value || !Number.isInteger(manaCost)) {
+                errorMsg.textContent = 'Please enter a whole number';
                 return;
             }
 
